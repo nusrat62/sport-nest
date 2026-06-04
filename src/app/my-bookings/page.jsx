@@ -10,13 +10,11 @@ const MyBookingsPage = async () => {
     headers: requestHeaders,
   });
 
-  const { token } = await auth.api.getToken({
-    headers: requestHeaders,
-  });
+  const userId = session?.user?.id;
 
-  const user = session?.user;
+  console.log("USER_ID:", userId);
 
-  if (!user?.id) {
+  if (!userId) {
     return (
       <div className="text-center py-20 text-gray-500">
         You are not logged in
@@ -24,35 +22,33 @@ const MyBookingsPage = async () => {
     );
   }
 
+  // ⚠️ IMPORTANT: token location may vary
+  const token =
+    session?.session?.accessToken ||
+    session?.access_token ||
+    session?.token;
+
   let bookings = [];
 
   try {
     const res = await fetch(
-      `${process.env.NEXT_PUBLIC_SERVER_URL}/bookings/${user.id}`,
+      `${process.env.NEXT_PUBLIC_SERVER_URL}/bookings/me`,
       {
-        headers: {
-          Authorization: token ? `Bearer ${token}` : "",
-        },
         cache: "no-store",
+        headers: {
+          authorization: `Bearer ${token}`,
+        },
       }
     );
 
-    if (!res.ok) {
-      throw new Error("Failed to fetch bookings");
-    }
-
     const data = await res.json();
 
-    bookings = Array.isArray(data)
-      ? data
-      : Array.isArray(data?.bookings)
-      ? data.bookings
-      : [];
+    bookings = Array.isArray(data) ? data : [];
   } catch (err) {
     console.error("Fetch error:", err);
   }
 
-  if (!bookings.length) {
+  if (bookings.length === 0) {
     return (
       <div className="text-center py-20 text-gray-500">
         No bookings found
@@ -72,19 +68,15 @@ const MyBookingsPage = async () => {
             key={booking._id}
             className="bg-white border shadow-md hover:shadow-xl transition rounded-3xl overflow-hidden flex flex-col md:flex-row"
           >
-            {/* Image */}
             <div className="relative w-full md:w-80 h-64">
               <Image
                 src={booking.imageUrl || "/placeholder.jpg"}
                 alt={booking.facilityName || "Facility"}
                 fill
-                sizes="(max-width: 768px) 100vw, 320px"
                 className="object-cover"
-                priority
               />
             </div>
 
-            {/* Content */}
             <div className="flex-1 p-6 flex flex-col justify-between">
               <div>
                 <h2 className="text-2xl font-bold text-gray-800">
@@ -95,21 +87,15 @@ const MyBookingsPage = async () => {
                   📍 {booking.location}
                 </p>
 
-                <div className="mt-3">
-                  <span className="text-xs bg-gray-100 text-gray-600 px-3 py-1 rounded-full">
-                    Booking ID: {booking._id}
-                  </span>
-                </div>
+                <p className="text-xs bg-gray-100 text-gray-600 px-3 py-1 rounded-full inline-block mt-2">
+                  Booking ID: {booking._id}
+                </p>
 
                 <div className="mt-4 space-y-2 text-gray-600">
                   <p>
                     📅 Date:{" "}
                     <span className="font-medium">
-                      {new Date(booking.date).toLocaleDateString("en-US", {
-                        year: "numeric",
-                        month: "long",
-                        day: "numeric",
-                      })}
+                      {new Date(booking.date).toLocaleDateString()}
                     </span>
                   </p>
 
@@ -129,7 +115,6 @@ const MyBookingsPage = async () => {
                 </div>
               </div>
 
-              {/* Price + Status */}
               <div className="mt-6 flex flex-wrap gap-3">
                 <span className="bg-cyan-100 text-cyan-700 px-4 py-2 rounded-full font-semibold">
                   💰 ${booking.price} / Hour

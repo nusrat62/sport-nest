@@ -7,9 +7,13 @@ const client = new MongoClient(process.env.MONGODB_URI);
 const db = client.db("sport-nest");
 
 export const auth = betterAuth({
+  trustedOrigins: [
+    process.env.BETTER_AUTH_URL,
+    process.env.NEXT_PUBLIC_BETTER_AUTH_URL,
+    process.env.NEXT_PUBLIC_APP_URL,
+  ].filter(Boolean),
   database: mongodbAdapter(db, {
-  
-    client
+    client,
   }),
   emailAndPassword: {
     enabled: true,

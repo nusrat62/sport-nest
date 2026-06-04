@@ -1,16 +1,20 @@
-import { NextResponse } from 'next/server'
-import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
 
-export async function proxy(request) {
+import { NextResponse } from "next/server";
+import { auth } from "@/lib/auth";
+
+
+export async function proxy(request)  {
   const session = await auth.api.getSession({
-    headers: await headers(),
+    headers: request.headers,
   });
 
-  if(!session) {
-    return NextResponse.redirect(new URL('/login', request.url))
+  if (!session) {
+    return NextResponse.redirect(new URL("/login", request.url));
   }
+
+  return NextResponse.next();
 }
+
 export const config = {
   matcher: ["/my-bookings", "/add-facility", "/facilities/:path*"],
 };

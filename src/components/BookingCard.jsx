@@ -8,6 +8,7 @@ const BookingCard = ({ facility }) => {
   const { data: session, isPending } = authClient.useSession();
 
   const user = session?.user ?? null;
+  console.log("SESSION:", session);
 
   const [departureDate, setDepartureDate] = useState("");
   const [loading, setLoading] = useState(false);
@@ -52,13 +53,13 @@ const BookingCard = ({ facility }) => {
     const {data:tokenData} = await authClient.token();
     console.log(tokenData);
       const res = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/bookings`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${tokenData?.token}`,
-        },
-        body: JSON.stringify(bookingData),
-      });
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+  },
+  credentials: "include",
+  body: JSON.stringify(bookingData),
+});
 
       const data = await res.json();
       toast.success("Booking successful!", {
